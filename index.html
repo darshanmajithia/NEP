@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Live Events Bid-to-Margin Dashboard | CA Darshan Majithia</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --accent-blue: #1A56DB;
+    --accent-green: #0D9E6A;
+    --accent-amber: #D97706;
+    --accent-red: #DC2626;
+    --accent-purple: #7C3AED;
+    --bg: #F7F9FC;
+    --panel: #FFFFFF;
+    --border: #E5E7EB;
+    --text: #111827;
+    --muted: #6B7280;
+    --muted-2: #9CA3AF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.45;
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 200px;
+    background: #FFFFFF;
+    border-right: 1px solid var(--border);
+    height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 0;
+    z-index: 10;
+  }
+  .brand {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0.3px;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .nav { padding: 12px 0; flex: 1; }
+  .nav-section-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted-2);
+    padding: 12px 20px 6px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 20px;
+    font-size: 12.5px;
+    color: var(--text);
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: background 0.15s;
+  }
+  .nav-item:hover { background: #F3F4F6; }
+  .nav-item.active {
+    background: #EFF6FF;
+    border-left-color: var(--accent-blue);
+    color: var(--accent-blue);
+    font-weight: 600;
+  }
+  .nav-icon { width: 14px; height: 14px; opacity: 0.8; }
+  .sidebar-footer {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 10.5px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .sidebar-footer a { color: var(--accent-blue); text-decoration: none; }
+
+  /* MAIN */
+  .main {
+    margin-left: 200px;
+    flex: 1;
+    min-height: 100vh;
+    background: var(--bg);
+  }
+  .topbar {
+    background: #FFFFFF;
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .topbar-left h1 {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .topbar-left p {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .period-tabs {
+    display: flex;
+    background: #F3F4F6;
+    border-radius: 8px;
+    padding: 3px;
+  }
+  .period-tab {
+    padding: 5px 14px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .period-tab.active {
+    background: #FFFFFF;
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .user-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+    color: #FFF;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* CONTENT */
+  .content { padding: 22px 28px 40px; }
+
+  /* ALERT STRIP */
+  .alert-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .alert-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .alert-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .alert-icon.green { background: #D1FAE5; color: var(--accent-green); }
+  .alert-icon.amber { background: #FEF3C7; color: var(--accent-amber); }
+  .alert-icon.red { background: #FEE2E2; color: var(--accent-red); }
+  .alert-title { font-size: 11.5px; font-weight: 600; color: var(--text); }
+  .alert-body { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+
+  /* KPI ROW */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .kpi-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 16px 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .kpi-card.blue::before   { background: var(--accent-blue); }
+  .kpi-card.green::before  { background: var(--accent-green); }
+  .kpi-card.amber::before  { background: var(--accent-amber); }
+  .kpi-card.purple::before { background: var(--accent-purple); }
+
+  .kpi-label {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .kpi-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 8px;
+    letter-spacing: -0.3px;
+  }
+  .kpi-value-sub { font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 3px; }
+  .kpi-delta {
+    margin-top: 6px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+  }
+  .kpi-delta.up { color: var(--accent-green); }
+  .kpi-delta.down { color: var(--accent-red); }
+  .kpi-delta-label { color: var(--muted); font-weight: 400; margin-left: 3px; }
+
+  /* PANELS */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 14px;
+  }
+  .panel-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+  .panel-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-bottom: 18px; }
+  .grid-2b { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+
+  .chart-wrap { position: relative; height: 240px; }
+  .chart-wrap-tall { position: relative; height: 280px; }
+
+  /* CUSTOM LEGEND */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .legend-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+  }
+
+  /* TABLE */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+  }
+  .data-table thead th {
+    background: #F9FAFB;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    padding: 9px 10px;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .data-table thead th.right { text-align: right; }
+  .data-table tbody td {
+    padding: 10px;
+    border-bottom: 1px solid #F3F4F6;
+  }
+  .data-table tbody td.right { text-align: right; font-variant-numeric: tabular-nums; }
+  .data-table tbody tr:hover { background: #FAFBFD; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+  .badge.green { background: #D1FAE5; color: #065F46; }
+  .badge.amber { background: #FEF3C7; color: #92400E; }
+  .badge.red { background: #FEE2E2; color: #991B1B; }
+  .badge.blue { background: #DBEAFE; color: #1E40AF; }
+  .badge.gray { background: #F3F4F6; color: #374151; }
+
+  /* PROGRESS BAR */
+  .progress-bar {
+    background: #F3F4F6;
+    height: 6px;
+    border-radius: 3px;
+    overflow: hidden;
+    width: 100%;
+    margin-top: 4px;
+  }
+  .progress-fill { height: 100%; border-radius: 3px; }
+
+  .margin-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+
+  .delta-up { color: var(--accent-green); font-weight: 600; }
+  .delta-down { color: var(--accent-red); font-weight: 600; }
+  .delta-flat { color: var(--muted); font-weight: 600; }
+
+  /* REGION BARS */
+  .region-row { margin-bottom: 14px; }
+  .region-row:last-child { margin-bottom: 0; }
+  .region-row-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 5px;
+  }
+  .region-row-name { font-size: 12px; font-weight: 600; color: var(--text); }
+  .region-row-val { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .region-row-bar {
+    height: 8px;
+    background: #F3F4F6;
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+  }
+  .seg-won { background: var(--accent-green); }
+  .seg-flight { background: var(--accent-blue); }
+  .seg-lost { background: #E5E7EB; }
+
+  /* FOOTER NOTE */
+  .footnote {
+    margin-top: 18px;
+    padding: 14px 18px;
+    background: #FFFFFF;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .footnote strong { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-title">Commercial Finance</div>
+    <div class="brand-sub">Live Events / Broadcast</div>
+  </div>
+  <div class="nav">
+    <div class="nav-section-label">Overview</div>
+    <div class="nav-item active">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Bid-to-Margin
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/></svg>
+      Pipeline
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      Forecast
+    </div>
+    <div class="nav-section-label">Operations</div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      Project Economics
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+      Capacity
+    </div>
+    <div class="nav-section-label">Reporting</div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Post-Project Reviews
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Variance Commentary
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    Built by CA Darshan Majithia<br/>
+    <a href="https://darshanmajithia.github.io" target="_blank">darshanmajithia.github.io</a>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1>Live Events Bid-to-Margin Dashboard</h1>
+      <p>Q4 FY26  |  UAE, KSA, Asia  |  Updated 7 May 2026</p>
+    </div>
+    <div class="period-tabs">
+      <div class="period-tab">WTD</div>
+      <div class="period-tab">MTD</div>
+      <div class="period-tab active">QTD</div>
+      <div class="period-tab">YTD</div>
+    </div>
+    <div class="topbar-right">
+      <div class="user-chip">
+        <div class="avatar">DM</div>
+        <span>Commercial Finance</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ALERT STRIP -->
+    <div class="alert-strip">
+      <div class="alert-card">
+        <div class="alert-icon green">↑</div>
+        <div>
+          <div class="alert-title">Pipeline coverage at 1.42x target</div>
+          <div class="alert-body">Q4 forecast bookable; UAE leads with 58% of in-flight bid value</div>
+        </div>
+      </div>
+      <div class="alert-card">
+        <div class="alert-icon amber">!</div>
+        <div>
+          <div class="alert-title">Crew cost overrun on 3 KSA events</div>
+          <div class="alert-body">Avg 4.2 ppt margin compression vs bid; logistics cost driver flagged for next bid cycle</div>
+        </div>
+      </div>
+      <div class="alert-card">
+        <div class="alert-icon red">●</div>
+        <div>
+          <div class="alert-title">2 bids past commercial review SLA</div>
+          <div class="alert-body">Combined value AED 3.8M awaiting margin sign-off &gt; 5 working days</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI ROW -->
+    <div class="kpi-row">
+      <div class="kpi-card blue">
+        <div class="kpi-label">Pipeline Value (QTD)</div>
+        <div class="kpi-value">AED 28.4<span class="kpi-value-sub">M</span></div>
+        <div class="kpi-delta up">▲ 12.6%<span class="kpi-delta-label">vs Q3</span></div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Bid Win Rate</div>
+        <div class="kpi-value">41.7<span class="kpi-value-sub">%</span></div>
+        <div class="kpi-delta up">▲ 3.4 ppt<span class="kpi-delta-label">vs Q3</span></div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">Bid → Delivered Margin</div>
+        <div class="kpi-value">−2.8<span class="kpi-value-sub">ppt</span></div>
+        <div class="kpi-delta down">▼ 0.6 ppt<span class="kpi-delta-label">vs Q3</span></div>
+      </div>
+      <div class="kpi-card purple">
+        <div class="kpi-label">Forecast Accuracy</div>
+        <div class="kpi-value">93.4<span class="kpi-value-sub">%</span></div>
+        <div class="kpi-delta up">▲ 1.8 ppt<span class="kpi-delta-label">vs Q3</span></div>
+      </div>
+    </div>
+
+    <!-- ROW 1: Pipeline trend + Region split -->
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Bid Pipeline & Conversion Trend</div>
+            <div class="panel-sub">Bid value vs delivered revenue, last 6 quarters</div>
+          </div>
+          <span class="badge blue">QTD view</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="pipelineChart"></canvas>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#1A56DB"></div>Bid value submitted</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#0D9E6A"></div>Bid value won</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#7C3AED"></div>Delivered revenue</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Pipeline by Region</div>
+            <div class="panel-sub">Won  ●  In-flight  ●  Lost</div>
+          </div>
+          <span class="badge gray">AED M</span>
+        </div>
+        <div style="margin-top:8px">
+          <div class="region-row">
+            <div class="region-row-head">
+              <span class="region-row-name">United Arab Emirates</span>
+              <span class="region-row-val">AED 16.4M</span>
+            </div>
+            <div class="region-row-bar">
+              <div class="seg-won" style="width:46%"></div>
+              <div class="seg-flight" style="width:32%"></div>
+              <div class="seg-lost" style="width:22%"></div>
+            </div>
+          </div>
+          <div class="region-row">
+            <div class="region-row-head">
+              <span class="region-row-name">Saudi Arabia</span>
+              <span class="region-row-val">AED 8.7M</span>
+            </div>
+            <div class="region-row-bar">
+              <div class="seg-won" style="width:38%"></div>
+              <div class="seg-flight" style="width:38%"></div>
+              <div class="seg-lost" style="width:24%"></div>
+            </div>
+          </div>
+          <div class="region-row">
+            <div class="region-row-head">
+              <span class="region-row-name">Qatar &amp; Bahrain</span>
+              <span class="region-row-val">AED 2.5M</span>
+            </div>
+            <div class="region-row-bar">
+              <div class="seg-won" style="width:32%"></div>
+              <div class="seg-flight" style="width:40%"></div>
+              <div class="seg-lost" style="width:28%"></div>
+            </div>
+          </div>
+          <div class="region-row">
+            <div class="region-row-head">
+              <span class="region-row-name">Asia (SG / HK)</span>
+              <span class="region-row-val">AED 0.8M</span>
+            </div>
+            <div class="region-row-bar">
+              <div class="seg-won" style="width:25%"></div>
+              <div class="seg-flight" style="width:50%"></div>
+              <div class="seg-lost" style="width:25%"></div>
+            </div>
+          </div>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#0D9E6A"></div>Won</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#1A56DB"></div>In-flight</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#E5E7EB"></div>Lost</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 2: Cost driver + Margin variance -->
+    <div class="grid-2b">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Project Cost Driver Mix</div>
+            <div class="panel-sub">Delivered cost composition, QTD weighted</div>
+          </div>
+          <span class="badge gray">% of project cost</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="costMixChart"></canvas>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#1A56DB"></div>Kit & Equipment</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#0D9E6A"></div>Crew & Labour</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#D97706"></div>Logistics & Freight</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#7C3AED"></div>Venue & Site</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#9CA3AF"></div>Overheads</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Bid vs Delivered Margin by Service Line</div>
+            <div class="panel-sub">Margin slippage per service category</div>
+          </div>
+          <span class="badge gray">ppt variance</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="marginChart"></canvas>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#1A56DB"></div>Bid margin</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#0D9E6A"></div>Delivered margin</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABLE: Top events -->
+    <div class="panel" style="margin-bottom:18px">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Active &amp; Recent Projects (Top 10 by Value)</div>
+          <div class="panel-sub">Bid pricing vs delivered economics, with margin variance flagging</div>
+        </div>
+        <span class="badge blue">10 of 47 projects</span>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Project</th>
+            <th>Region</th>
+            <th>Service Line</th>
+            <th>Status</th>
+            <th class="right">Bid Value (AED)</th>
+            <th class="right">Bid Margin</th>
+            <th class="right">Delivered Margin</th>
+            <th class="right">Variance</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Riyadh Season Opening Ceremony</td>
+            <td>KSA</td>
+            <td>Live Production</td>
+            <td><span class="badge amber">In Delivery</span></td>
+            <td class="right">4,820,000</td>
+            <td class="right">22.0%</td>
+            <td class="right">17.8%</td>
+            <td class="right delta-down">▼ 4.2 ppt</td>
+          </tr>
+          <tr>
+            <td>Dubai Government Summit 2026</td>
+            <td>UAE</td>
+            <td>Broadcast OB</td>
+            <td><span class="badge green">Closed</span></td>
+            <td class="right">3,420,000</td>
+            <td class="right">26.5%</td>
+            <td class="right">28.1%</td>
+            <td class="right delta-up">▲ 1.6 ppt</td>
+          </tr>
+          <tr>
+            <td>Abu Dhabi Auto Expo</td>
+            <td>UAE</td>
+            <td>Live Production</td>
+            <td><span class="badge green">Closed</span></td>
+            <td class="right">2,780,000</td>
+            <td class="right">24.0%</td>
+            <td class="right">23.4%</td>
+            <td class="right delta-down">▼ 0.6 ppt</td>
+          </tr>
+          <tr>
+            <td>NEOM Tech Conference</td>
+            <td>KSA</td>
+            <td>Hybrid</td>
+            <td><span class="badge blue">In Bid</span></td>
+            <td class="right">2,610,000</td>
+            <td class="right">20.5%</td>
+            <td class="right">—</td>
+            <td class="right delta-flat">—</td>
+          </tr>
+          <tr>
+            <td>Expo City Music Series</td>
+            <td>UAE</td>
+            <td>Live Production</td>
+            <td><span class="badge amber">In Delivery</span></td>
+            <td class="right">2,140,000</td>
+            <td class="right">18.0%</td>
+            <td class="right">15.9%</td>
+            <td class="right delta-down">▼ 2.1 ppt</td>
+          </tr>
+          <tr>
+            <td>Qatar Sports League Coverage</td>
+            <td>Qatar</td>
+            <td>Broadcast OB</td>
+            <td><span class="badge green">Closed</span></td>
+            <td class="right">1,950,000</td>
+            <td class="right">29.0%</td>
+            <td class="right">30.4%</td>
+            <td class="right delta-up">▲ 1.4 ppt</td>
+          </tr>
+          <tr>
+            <td>Dubai Retail Awards</td>
+            <td>UAE</td>
+            <td>Live Production</td>
+            <td><span class="badge green">Closed</span></td>
+            <td class="right">1,720,000</td>
+            <td class="right">23.0%</td>
+            <td class="right">22.2%</td>
+            <td class="right delta-down">▼ 0.8 ppt</td>
+          </tr>
+          <tr>
+            <td>Jeddah Corporate Roadshow</td>
+            <td>KSA</td>
+            <td>Hybrid</td>
+            <td><span class="badge amber">In Delivery</span></td>
+            <td class="right">1,480,000</td>
+            <td class="right">19.5%</td>
+            <td class="right">14.6%</td>
+            <td class="right delta-down">▼ 4.9 ppt</td>
+          </tr>
+          <tr>
+            <td>Singapore Brand Activation</td>
+            <td>Asia</td>
+            <td>Live Production</td>
+            <td><span class="badge blue">In Bid</span></td>
+            <td class="right">1,210,000</td>
+            <td class="right">21.0%</td>
+            <td class="right">—</td>
+            <td class="right delta-flat">—</td>
+          </tr>
+          <tr>
+            <td>Manama Cultural Festival</td>
+            <td>Bahrain</td>
+            <td>Live Production</td>
+            <td><span class="badge green">Closed</span></td>
+            <td class="right">980,000</td>
+            <td class="right">25.5%</td>
+            <td class="right">26.7%</td>
+            <td class="right delta-up">▲ 1.2 ppt</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- POST-PROJECT REVIEW: Driver findings -->
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Post-Project Review: Margin Slippage Drivers (Last 8 Closed Events)</div>
+          <div class="panel-sub">Aggregated learnings feeding the next bid cycle</div>
+        </div>
+        <span class="badge gray">AED slippage vs bid</span>
+      </div>
+      <table class="data-table" style="margin-top:6px">
+        <thead>
+          <tr>
+            <th>Cost Driver</th>
+            <th>Frequency</th>
+            <th class="right">Avg Slippage</th>
+            <th>Action into Next Bid</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Crew overtime &amp; per-diems (KSA)</td>
+            <td>
+              <div class="progress-bar"><div class="progress-fill" style="width:78%; background:var(--accent-red)"></div></div>
+              <span style="font-size:10.5px;color:var(--muted)">6 of 8 events</span>
+            </td>
+            <td class="right">AED 142K</td>
+            <td>Apply 12% crew contingency on KSA bids &gt; 4 days</td>
+          </tr>
+          <tr>
+            <td>Cross-border freight delays</td>
+            <td>
+              <div class="progress-bar"><div class="progress-fill" style="width:62%; background:var(--accent-amber)"></div></div>
+              <span style="font-size:10.5px;color:var(--muted)">5 of 8 events</span>
+            </td>
+            <td class="right">AED 88K</td>
+            <td>Build 5-day freight buffer into UAE→KSA bids</td>
+          </tr>
+          <tr>
+            <td>Last-minute kit substitutions</td>
+            <td>
+              <div class="progress-bar"><div class="progress-fill" style="width:50%; background:var(--accent-amber)"></div></div>
+              <span style="font-size:10.5px;color:var(--muted)">4 of 8 events</span>
+            </td>
+            <td class="right">AED 64K</td>
+            <td>Pre-clear backup kit availability at bid stage</td>
+          </tr>
+          <tr>
+            <td>Venue load-in restrictions</td>
+            <td>
+              <div class="progress-bar"><div class="progress-fill" style="width:38%; background:var(--accent-blue)"></div></div>
+              <span style="font-size:10.5px;color:var(--muted)">3 of 8 events</span>
+            </td>
+            <td class="right">AED 41K</td>
+            <td>Site recce sign-off mandatory before final pricing</td>
+          </tr>
+          <tr>
+            <td>Scope creep, signed change orders</td>
+            <td>
+              <div class="progress-bar"><div class="progress-fill" style="width:25%; background:var(--accent-green)"></div></div>
+              <span style="font-size:10.5px;color:var(--muted)">2 of 8 events</span>
+            </td>
+            <td class="right">AED 22K</td>
+            <td>Tighten change order pricing template</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="footnote">
+      <strong>About this dashboard.</strong> Built by CA Darshan Majithia as a portfolio piece illustrating the financial visibility a Commercial Finance Manager in a live productions / broadcast business would want, end to end: pipeline conversion, regional bid health, project cost economics, margin variance vs bid, and post-project learnings feeding the next bid cycle. Dataset is illustrative and anonymized. Built in HTML, CSS, and Chart.js, hosted on GitHub Pages, and matches the design system used across the rest of my finance dashboard portfolio at <a href="https://darshanmajithia.github.io" style="color:var(--accent-blue)">darshanmajithia.github.io</a>.
+    </div>
+
+  </div>
+</main>
+
+<script>
+  // Shared chart options
+  const baseOpts = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: {
+      backgroundColor: '#111827',
+      titleFont: { size: 11, weight: 600 },
+      bodyFont: { size: 11 },
+      padding: 10,
+      cornerRadius: 6
+    }},
+    scales: {
+      x: {
+        grid: { display: false },
+        ticks: { color: '#6B7280', font: { size: 10.5 } },
+        border: { color: '#E5E7EB' }
+      },
+      y: {
+        grid: { color: '#F3F4F6', drawBorder: false },
+        ticks: { color: '#6B7280', font: { size: 10.5 } },
+        border: { display: false }
+      }
+    }
+  };
+
+  // PIPELINE CHART
+  new Chart(document.getElementById('pipelineChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Q3 25', 'Q4 25', 'Q1 26', 'Q2 26', 'Q3 26', 'Q4 26'],
+      datasets: [
+        {
+          label: 'Bid value submitted',
+          data: [18.2, 21.4, 19.8, 24.6, 25.2, 28.4],
+          backgroundColor: '#1A56DB',
+          borderRadius: 4,
+          barPercentage: 0.7,
+          categoryPercentage: 0.55,
+          stack: 'a'
+        },
+        {
+          label: 'Bid value won',
+          data: [7.1, 8.4, 7.6, 9.8, 10.5, 11.8],
+          backgroundColor: '#0D9E6A',
+          borderRadius: 4,
+          barPercentage: 0.7,
+          categoryPercentage: 0.55,
+          stack: 'b'
+        },
+        {
+          label: 'Delivered revenue',
+          type: 'line',
+          data: [6.8, 8.0, 7.4, 9.2, 10.1, 9.4],
+          borderColor: '#7C3AED',
+          backgroundColor: 'rgba(124, 58, 237, 0.08)',
+          borderWidth: 2.5,
+          tension: 0.35,
+          pointRadius: 3,
+          pointBackgroundColor: '#7C3AED',
+          fill: true,
+        }
+      ]
+    },
+    options: {
+      ...baseOpts,
+      scales: {
+        ...baseOpts.scales,
+        y: {
+          ...baseOpts.scales.y,
+          ticks: { ...baseOpts.scales.y.ticks, callback: v => 'AED ' + v + 'M' }
+        }
+      }
+    }
+  });
+
+  // COST MIX
+  new Chart(document.getElementById('costMixChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Kit & Equipment', 'Crew & Labour', 'Logistics & Freight', 'Venue & Site', 'Overheads'],
+      datasets: [{
+        data: [34, 28, 16, 14, 8],
+        backgroundColor: ['#1A56DB', '#0D9E6A', '#D97706', '#7C3AED', '#9CA3AF'],
+        borderColor: '#FFFFFF',
+        borderWidth: 3,
+        hoverOffset: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '64%',
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#111827',
+          titleFont: { size: 11, weight: 600 },
+          bodyFont: { size: 11 },
+          padding: 10,
+          cornerRadius: 6,
+          callbacks: { label: ctx => ' ' + ctx.label + ': ' + ctx.parsed + '%' }
+        }
+      }
+    }
+  });
+
+  // MARGIN CHART
+  new Chart(document.getElementById('marginChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Live Prod', 'Broadcast OB', 'Hybrid', 'Studio', 'Streaming'],
+      datasets: [
+        { label: 'Bid margin', data: [22, 27, 20, 25, 23], backgroundColor: '#1A56DB', borderRadius: 4, barPercentage: 0.85, categoryPercentage: 0.55 },
+        { label: 'Delivered', data: [19.2, 28.1, 16.8, 24.6, 22.4], backgroundColor: '#0D9E6A', borderRadius: 4, barPercentage: 0.85, categoryPercentage: 0.55 }
+      ]
+    },
+    options: {
+      ...baseOpts,
+      scales: {
+        ...baseOpts.scales,
+        y: {
+          ...baseOpts.scales.y,
+          ticks: { ...baseOpts.scales.y.ticks, callback: v => v + '%' }
+        }
+      }
+    }
+  });
+</script>
+
+</body>
+</html>
